@@ -4,6 +4,9 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
   <title>Dokumentation – NGINX Reverse Proxy (Docker Compose)</title>
+  <meta name="description" content="NGINX Reverse Proxy mit Docker Compose: path-based Routing, interne Services im Docker-Netzwerk, UFW.">
+  <link rel="canonical" href="https://mesutslab.dev/docs/docker/">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="../../assets/css/style.css">
   <style>
     .doc{background:#1e2229;padding:42px;border-radius:12px;line-height:1.65;color:#d1d5db;border:1px solid #30363d}
@@ -26,7 +29,7 @@
 </head>
 <body>
   <div class="container">
-    <a href="../../index.html" class="backlink">← Zurück zum Lab-Dashboard</a>
+    <a href="/" class="backlink">← Zurück zum Lab-Dashboard</a>
 
     <div class="doc">
       <h1>Projekt B: NGINX Reverse Proxy mit Docker Compose</h1>
@@ -75,12 +78,22 @@
       </ul>
 
       <h3>Firewall</h3>
-      <p>UFW erlaubt mindestens <code>22/tcp</code> (SSH) und <code>80/tcp</code> (HTTP).</p>
+      <p>UFW erlaubt <code>22/tcp</code> (SSH) und <code>80/tcp</code> (HTTP); alles andere ist eingehend gesperrt (Default deny).</p>
+      <pre><code>sudo ufw allow 22/tcp
+sudo ufw allow 80/tcp
+sudo ufw status verbose</code></pre>
+      <div class="note">
+        <strong>Wichtig: Docker und UFW.</strong> Ports, die Docker mit <code>ports:</code> veröffentlicht, werden über eigene iptables-Regeln (Kette <code>DOCKER</code>) freigegeben und umgehen dabei die UFW-Regeln. Ein <code>ufw deny</code> schützt einen solchen Port also nicht.
+        Deshalb gilt in diesem Setup: Nur der Reverse Proxy veröffentlicht einen Port, die Backends sind ausschließlich im Docker-Netzwerk <code>web</code> erreichbar. Dienste, die nur lokal gebraucht werden, bindet man an <code>127.0.0.1</code>:
+        <pre><code>ports:
+  - "127.0.0.1:3000:3000"   # nur auf dem Host erreichbar, nicht im LAN</code></pre>
+      </div>
 
       <h2>Verifikation</h2>
       <ul>
         <li><strong>Lokal:</strong> <code>curl http://127.0.0.1/echo/</code></li>
         <li><strong>LAN (Mac):</strong> <code>curl http://192.168.178.40/echo/</code></li>
+        <li><strong>Isolation:</strong> Die Backends haben keinen eigenen veröffentlichten Port – nur der Reverse Proxy taucht in <code>docker compose ps</code> mit <code>0.0.0.0:80-&gt;80/tcp</code> auf.</li>
       </ul>
 
       <h2>Ergebnis</h2>
@@ -88,6 +101,7 @@
         <li>Ein zentraler Reverse Proxy stellt mehrere Services über eine öffentliche Schnittstelle bereit.</li>
         <li>Services sind über Docker Network intern isoliert.</li>
         <li>Zugriff von Client im LAN erfolgreich bestätigt.</li>
+        <li>Dieser Reverse Proxy ist später der Origin für die öffentliche Website (<a href="/docs/tunnel/">Projekt D</a>).</li>
       </ul>
 
       <h2>Screenshots (Nachweis)</h2>

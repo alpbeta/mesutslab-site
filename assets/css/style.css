@@ -122,3 +122,28 @@ h2 { border-left: 4px solid var(--accent-blue); padding-left: 15px; }
     margin-right: 8px;
     border: 1px solid rgba(240, 180, 60, 0.35);
 }
+
+/* ---- Profil, Architektur ---- */
+.profile p { margin: 0 0 12px; }
+.skills { margin: 16px 0 6px; }
+.skills .tech-tag { margin-bottom: 8px; }
+.cta { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+.cta .btn:hover { text-decoration: none; border-color: var(--accent-blue); }
+.project-card h3 { color: var(--text-main); }
+
+.arch { width: 100%; height: auto; display: block; }
+.arch .n { fill: #1e2536; stroke: rgba(103,176,255,0.35); }
+.arch .zone { fill: none; stroke: var(--border-color); stroke-width: 1.5; stroke-dasharray: 6 5; }
+.arch .zone2 { fill: rgba(255,255,255,0.02); stroke: var(--border-color); }
+.arch .vm { fill: rgba(103,176,255,0.04); stroke: rgba(103,176,255,0.25); }
+.arch .t { fill: var(--text-main); font-size: 15px; font-weight: 600; text-anchor: middle; }
+.arch .s { fill: var(--text-dim); font-size: 12px; text-anchor: middle; }
+.arch .z { fill: var(--text-dim); font-size: 12.5px; }
+.arch .l { stroke: var(--accent-blue); stroke-width: 1.6; fill: none; }
+.arch .dash { stroke-dasharray: 5 4; }
+
+/* Code-Dateien in Projektseiten */
+.filename { font-family: 'Fira Code', monospace; font-size: 0.85rem; color: var(--text-dim); margin: 18px 0 -6px; }
+.note { background: rgba(240,180,60,0.08); border: 1px solid rgba(240,180,60,0.3); border-radius: 10px; padding: 12px 14px; margin: 14px 0; }
+.arch-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+@media (max-width: 640px) { .arch { min-width: 620px; } }

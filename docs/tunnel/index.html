@@ -4,6 +4,9 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
   <title>Dokumentation – Cloudflare Tunnel (Publishing)</title>
+  <meta name="description" content="mesutslab.dev über Cloudflare Tunnel veröffentlichen, ohne Port-Forwarding, inkl. Analyse eines 502-Fehlers.">
+  <link rel="canonical" href="https://mesutslab.dev/docs/tunnel/">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="../../assets/css/style.css">
   <style>
     .doc{background:#1e2229;padding:42px;border-radius:12px;line-height:1.65;color:#d1d5db;border:1px solid #30363d}
@@ -26,7 +29,7 @@
 </head>
 <body>
   <div class="container">
-    <a href="../../index.html" class="backlink">← Zurück zum Lab-Dashboard</a>
+    <a href="/" class="backlink">← Zurück zum Lab-Dashboard</a>
 
     <div class="doc">
       <h1>Projekt D: Cloudflare Tunnel – Publishing von mesutslab.dev</h1>
@@ -57,8 +60,9 @@
       </ul>
 
       <h2>3. Konfiguration (ingress)</h2>
-      <pre><code>tunnel: 03e1b69e-06f3-48d8-acb9-fac1a2e39d46
-credentials-file: /root/.cloudflared/03e1b69e-06f3-48d8-acb9-fac1a2e39d46.json
+      <pre><code># /etc/cloudflared/config.yml (Tunnel-ID gekürzt)
+tunnel: &lt;TUNNEL-ID&gt;
+credentials-file: /root/.cloudflared/&lt;TUNNEL-ID&gt;.json
 
 ingress:
   - hostname: mesutslab.dev
@@ -67,11 +71,17 @@ ingress:
     service: http://127.0.0.1:80
   - service: http_status:404</code></pre>
 
-      <h2>4. Problem & Lösung: HTTP 502</h2>
+      <p>Die letzte Regel <code>http_status:404</code> ist der Catch-all: Anfragen für unbekannte Hostnamen werden abgewiesen statt an einen internen Dienst weitergereicht. Die Credentials-Datei ist das eigentliche Geheimnis des Tunnels und wird nicht veröffentlicht.</p>
+
+      <h2>4. Problem &amp; Lösung: HTTP 502</h2>
       <p><strong>Symptom:</strong> Externes <code>curl -I https://mesutslab.dev</code> liefert 502 Bad Gateway.</p>
       <p><strong>Root Cause:</strong> cloudflared war falsch konfiguriert und hat auf <code>127.0.0.1:8006</code> (Proxmox WebGUI Port) gezeigt.</p>
       <pre><code>dial tcp 127.0.0.1:8006: connect: connection refused</code></pre>
-      <p><strong>Fix:</strong> Origin korrekt auf <code>http://127.0.0.1:80</code> gesetzt → Website wieder erreichbar.</p>
+      <p><strong>Warum „connection refused“?</strong> Die Proxmox-Oberfläche läuft auf dem Proxmox-Host (192.168.178.39), nicht in der VM. <code>127.0.0.1</code> zeigt aus Sicht von cloudflared auf die VM selbst – dort lauscht nichts auf Port 8006, daher wird die Verbindung sofort abgelehnt und Cloudflare antwortet mit 502.</p>
+      <p><strong>Fix:</strong> Origin korrekt auf <code>http://127.0.0.1:80</code> (NGINX) gesetzt, Dienst neu gestartet → Website wieder erreichbar.</p>
+      <pre><code>sudo systemctl restart cloudflared
+sudo journalctl -u cloudflared -n 50 --no-pager</code></pre>
+      <p><strong>Nebenbefund:</strong> Die Proxmox-Oberfläche ist bewusst <em>kein</em> Ziel des Tunnels und bleibt nur im LAN erreichbar.</p>
 
       <h2>5. Verifikation</h2>
       <pre><code># lokal
@@ -80,24 +90,30 @@ curl -I http://127.0.0.1:80
 # extern (über Cloudflare)
 curl -I https://mesutslab.dev</code></pre>
 
+      <h2>6. Nächste Schritte</h2>
+      <ul>
+        <li>cloudflared unter einem eigenen, unprivilegierten Systembenutzer statt als root betreiben.</li>
+        <li>Erreichbarkeit der Website extern überwachen (z. B. HTTP-Check mit Alarm).</li>
+      </ul>
+
       <h2>Screenshots (Nachweis)</h2>
       <div class="grid-2">
         <div class="imgwrap">
-          <img src="/assets/img/projects/tunnel/cloudflared-status.png?v=2" alt="cloudflared systemd status" />
+          <img src="/assets/img/projects/tunnel/cloudflared-status.png?v=3" loading="lazy" alt="cloudflared systemd status" />
           <div class="caption">systemctl status cloudflared (active/running).</div>
         </div>
         <div class="imgwrap">
-          <img src="/assets/img/projects/tunnel/config-yml.png?v=2" alt="cloudflared config.yml" />
+          <img src="/assets/img/projects/tunnel/config-yml.png?v=3" loading="lazy" alt="cloudflared config.yml" />
           <div class="caption">cloudflared config.yml (ingress → NGINX :80).</div>
         </div>
       </div>
       <div class="grid-2">
         <div class="imgwrap">
-          <img src="/assets/img/projects/tunnel/502-log.png?v=2" alt="502 root cause log" />
-          <div class="caption">Fehlernachweis: 127.0.0.1:8006 refused.</div>
+          <img src="/assets/img/projects/tunnel/502-log.png?v=3" loading="lazy" alt="cloudflared Log: DNS-Fehler bei der Edge-Ermittlung" />
+          <div class="caption">Log aus der Fehlersuche: cloudflared konnte zeitweise die Cloudflare-Edge nicht per DNS auflösen (SRV-Lookup über den lokalen Resolver 127.0.0.53 schlug fehl). Der Tunnel kam in diesem Moment gar nicht zustande.</div>
         </div>
         <div class="imgwrap">
-          <img src="/assets/img/projects/tunnel/curl-external-200.png?v=2" alt="curl external 200" />
+          <img src="/assets/img/projects/tunnel/curl-external-200.png?v=3" loading="lazy" alt="curl external 200" />
           <div class="caption">Nach Fix: curl extern → 200 OK.</div>
         </div>
       </div>

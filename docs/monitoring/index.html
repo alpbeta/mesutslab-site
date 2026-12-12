@@ -4,6 +4,9 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Dokumentation – Monitoring (Prometheus & Grafana)</title>
+  <meta name="description" content="Infrastruktur-Monitoring mit Prometheus, Grafana, node-exporter und cAdvisor.">
+  <link rel="canonical" href="https://mesutslab.dev/docs/monitoring/">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="../../assets/css/style.css" />
 
   <style>
@@ -38,7 +41,8 @@
       <ul>
         <li><strong>Plattform:</strong> Proxmox VE → Ubuntu Server VM (ubuntu-server-01 / 192.168.178.40)</li>
         <li><strong>Stack:</strong> Docker + Docker Compose</li>
-        <li><strong>Services/Ports:</strong> Grafana (3000), Prometheus (9090), cAdvisor (8081→8080)</li>
+        <li><strong>Services/Ports:</strong> Grafana (3000), Prometheus (9090), cAdvisor (8081→8080), node-exporter (9100, intern)</li>
+        <li><strong>Erreichbarkeit:</strong> nur im LAN – nicht über den Cloudflare Tunnel veröffentlicht</li>
         <li><strong>Exporter:</strong> node-exporter (Host), cAdvisor (Container)</li>
       </ul>
 
@@ -47,7 +51,17 @@
         <li><strong>Prometheus</strong> sammelt Metriken (Scraping von Exportern)</li>
         <li><strong>Grafana</strong> visualisiert die Metriken über Dashboards</li>
         <li><strong>cAdvisor</strong> liefert Container-/cgroup-Metriken</li>
+        <li><strong>node-exporter</strong> liefert Host-Metriken (CPU, RAM, Dateisysteme, Netzwerk)</li>
       </ul>
+      <pre><code>node-exporter (Host)  ─┐
+                       ├─&gt;  Prometheus :9090  ─&gt;  Grafana :3000
+cAdvisor (Container)  ─┘     (Scrape-Intervall, TSDB)</code></pre>
+      <div class="note">
+        <strong>Wichtig: Docker und UFW.</strong> Ports, die Docker mit <code>ports:</code> veröffentlicht, werden über eigene iptables-Regeln (Kette <code>DOCKER</code>) freigegeben und umgehen dabei die UFW-Regeln. Ein <code>ufw deny</code> schützt einen solchen Port also nicht.
+        Deshalb gilt in diesem Setup: Grafana, Prometheus und cAdvisor sind über ihre veröffentlichten Ports im LAN erreichbar, unabhängig von UFW. Für ein Heimnetz ist das vertretbar; für eine strengere Absicherung werden sie an 127.0.0.1 gebunden oder nur über den Reverse Proxy mit Anmeldung bereitgestellt. Dienste, die nur lokal gebraucht werden, bindet man an <code>127.0.0.1</code>:
+        <pre><code>ports:
+  - "127.0.0.1:3000:3000"   # nur auf dem Host erreichbar, nicht im LAN</code></pre>
+      </div>
 
       <h2>4. Verifikation (Nachweise)</h2>
       <ul>
@@ -88,7 +102,15 @@
         </div>
       </div>
 
+      <h2>5. Nächste Schritte</h2>
+      <ul>
+        <li><strong>Alerting:</strong> Alertmanager mit Benachrichtigung bei Ausfällen, voller Festplatte oder hoher Last. Die Störung aus <a href="/docs/backup/">Projekt F</a> (Backup-SSD monatelang voll, unbemerkt) zeigt, warum Metriken allein nicht reichen.</li>
+        <li><strong>Backup-SSD überwachen:</strong> Füllstand von <code>/mnt/Backupp</code> als Alarm-Regel (z. B. &gt; 85 %).</li>
+        <li><strong>Zugriff absichern:</strong> Prometheus und cAdvisor an 127.0.0.1 binden, Grafana nur noch über den Reverse Proxy bereitstellen.</li>
+      </ul>
+
       <div style="margin-top:18px;text-align:center;">
+        <a href="https://github.com/alpbeta/homelab-portfolio/blob/main/docs/PROJECT_E_MONITORING.md" target="_blank" rel="noopener">Dokumentation auf GitHub ansehen</a> |
         <a href="https://github.com/alpbeta/homelab-portfolio" target="_blank" rel="noopener">Repository auf GitHub öffnen</a>
       </div>
     </div>
