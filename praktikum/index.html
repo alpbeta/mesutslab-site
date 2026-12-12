@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Praktikum – Mesut Lab</title>
+  <meta name="description" content="Praktikum von Mesut Sirtikara (03/2026 – 01/2027): Client-Bereitstellung, Arbeitsplatzeinrichtung, 1st-Level-Support mit OTRS, Hotline und Netzwerk-Patching.">
+  <link rel="canonical" href="https://mesutslab.dev/praktikum/">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/assets/css/style.css">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Mesut Lab – Portfolio Systemintegration">
+  <meta property="og:description" content="Homelab-Projekte, Praktikum und Abschlussprojekt von Mesut Sirtikara, Fachinformatiker für Systemintegration (Umschulung).">
+  <meta property="og:url" content="https://mesutslab.dev/praktikum/">
+  <meta property="og:image" content="https://mesutslab.dev/assets/img/og/mesutlab-og.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:image" content="https://mesutslab.dev/assets/img/og/mesutlab-og.png">
+</head>
+<body>
+  <div class="container">
+    <nav class="topnav" aria-label="Hauptnavigation"><a class="brand" href="/">Mesut Lab</a><div class="links"><a href="/">Start</a><a href="/homelab/">Homelab</a><a href="/praktikum/" class="active" aria-current="page">Praktikum</a><a href="/abschlussprojekt/">Abschlussprojekt</a></div></nav>
+
+        <header>
+            <h1>Praktikum</h1>
+            <p class="subtitle">02.03.2026 – 29.01.2027 · Umschulung zum Fachinformatiker für Systemintegration</p>
+            <p class="subtitle" style="max-width:780px;">Im Praktikum arbeite ich in der IT-Abteilung eines Unternehmens im 1st-Level-Support und Client-Management. Aus Vertraulichkeitsgründen nenne ich hier keine internen Systeme, Namen oder Daten.</p>
+        </header>
+
+        <section id="berechtigungen">
+            <h2>Berechtigungen nach dem Tiering-Modell</h2>
+            <div class="project-card">
+                <div class="tiers">
+                    <div class="tier"><span class="tier-name">Tier 0</span><span>Domain Controller, Active Directory</span><span class="tier-me no">kein Zugriff – im Homelab in Arbeit</span></div>
+                    <div class="tier"><span class="tier-name">Tier 1</span><span>Server und Anwendungen</span><span class="tier-me">für das Abschlussprojekt</span></div>
+                    <div class="tier"><span class="tier-name">Tier 2</span><span>Clients und Benutzer-Support</span><span class="tier-me">tägliche Arbeit</span></div>
+                </div>
+                <p class="caption">Gearbeitet habe ich mit einem Tier-2-Konto; für mein Abschlussprojekt erhielt ich zusätzlich ein Tier-1-Konto. Auf Tier 0 hatte ich – wie für Praktikanten üblich – keinen Zugriff. Um Active Directory auch auf dieser Ebene zu verstehen, baue ich im <a href="/homelab/">Homelab</a> einen eigenen Domain Controller auf.</p>
+            </div>
+        </section>
+
+        <section id="aufgaben">
+            <h2>Aufgaben</h2>
+
+            <div class="project-card">
+                <h3>Client-Bereitstellung – von der Installation bis zur Übergabe</h3>
+                <ul>
+                    <li>Installation von Windows und Aufnahme in die Domäne</li>
+                    <li>Installation von Microsoft Office und der im Unternehmen benötigten Fachsoftware</li>
+                    <li>Auslieferung und Einrichtung beim Anwender vor Ort</li>
+                </ul>
+            </div>
+
+            <div class="project-card">
+                <h3>Arbeitsplatzeinrichtung</h3>
+                <ul>
+                    <li>Kompletter Aufbau von Arbeitsplätzen: Monitorarm, Monitore, Peripherie und Verkabelung bis zum einsatzbereiten System</li>
+                </ul>
+            </div>
+
+            <div class="project-card">
+                <h3>1st-Level-Support</h3>
+                <ul>
+                    <li>Bearbeitung von Tickets im Ticketsystem OTRS: anlegen, priorisieren, bearbeiten und dokumentieren</li>
+                    <li>Lösung typischer Client-Probleme – Hardware und Software</li>
+                    <li>Telefonischer Support über die Hotline</li>
+                </ul>
+            </div>
+
+            <div class="project-card">
+                <h3>Netzwerk</h3>
+                <ul>
+                    <li>Patchen von Netzwerkanschlüssen (Patchfeld ↔ Switch)</li>
+                </ul>
+            </div>
+        </section>
+
+        <section id="transfer">
+            <h2>Praxis-Transfer</h2>
+            <div class="project-card">
+                <p>Was ich im Praktikum kennenlerne, vertiefe ich im Homelab und im Abschlussprojekt:</p>
+                <div class="table-wrap">
+                <table class="transfer">
+                    <thead><tr><th>Im Praktikum</th><th>Vertieft in</th></tr></thead>
+                    <tbody>
+                        <tr><td>1st-Level-Support mit OTRS</td><td>Eigenes Ticketsystem mit Znuny (OTRS-Nachfolger) – <a href="/homelab/">Homelab</a>, Doku folgt</td></tr>
+                        <tr><td>Active Directory mit Tier-2-/Tier-1-Konto</td><td>Eigener Domain Controller – <a href="/homelab/">Homelab</a>, in Arbeit</td></tr>
+                        <tr><td>Clients einzeln installieren und einrichten</td><td>Zentrale Verwaltung von Endpoints – <a href="/abschlussprojekt/">Abschlussprojekt</a></td></tr>
+                        <tr><td>Netzwerkanschlüsse patchen</td><td>Netzwerk-Fehleranalyse im Heimnetz – <a href="/docs/proxmox/">Projekt A</a></td></tr>
+                    </tbody>
+                </table>
+                </div>
+            </div>
+        </section>
+
+<footer style="margin-top:50px; padding-top:22px; border-top:1px solid var(--border-color); color:var(--text-dim); font-size:0.95rem;">
+  <div style="display:flex; flex-wrap:wrap; gap:14px; justify-content:space-between; align-items:center;">
+    <div>
+      <strong style="color:var(--text-main);">© 2026 Mesut Sirtikara</strong><br>
+      <span>Portfolio Systemintegration &amp; Infrastruktur.</span>
+    </div>
+
+    <div style="display:flex; gap:14px; flex-wrap:wrap;">
+      <a href="https://www.linkedin.com/in/mesut-sirtikara-5ab4b0333/" target="_blank" rel="noopener">LinkedIn</a>
+      <a href="https://github.com/alpbeta/homelab-portfolio" target="_blank" rel="noopener">GitHub</a>
+      <a href="/impressum/">Impressum</a>
+      <a href="/datenschutz/">Datenschutz</a>
+    </div>
+  </div>
+
+  <div style="margin-top:14px; line-height:1.5;">
+    <span style="display:block;">Kontakt: <a href="mailto:sirtikaramesut@gmail.com">sirtikaramesut@gmail.com</a></span>
+    <span style="display:block;">Hinweis: Keine Gewährleistung. Nur zu Dokumentations- und Portfoliozwecken.</span>
+  </div>
+</footer>
+  </div>
+</body>
+</html>
