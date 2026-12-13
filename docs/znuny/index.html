@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dokumentation – Ticketsystem mit Znuny</title>
+  <meta name="description" content="Selbst betriebenes Znuny 7.1 im Homelab: Rollen und Rechte nach Least Privilege, 1st-/2nd-Level-Queues, Support-Szenarien mit Eskalation und dokumentierte Störungen.">
+  <link rel="canonical" href="https://mesutslab.dev/docs/znuny/">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../../assets/css/style.css?v=20261212" />
+  <style>
+    .doc{background:#1e2229;padding:42px;border-radius:12px;line-height:1.65;color:#d1d5db;border:1px solid #30363d}
+    .doc h1,.doc h2,.doc h3,.doc h4{color:var(--accent-blue)!important}
+    .meta{display:flex;flex-wrap:wrap;gap:10px 18px;margin:10px 0 18px;color:#c9d1d9;font-size:.95em}
+    .meta span{background:#161b22;border:1px solid #30363d;border-radius:999px;padding:6px 10px}
+    .callout{background:#161b22;border:1px solid #30363d;border-radius:10px;padding:14px 16px;margin:14px 0 18px}
+    .callout.warn{border-color:rgba(240,180,60,.45)}
+    ul,ol{margin:10px 0 0 18px}
+    li{margin:6px 0}
+    pre{background:#0b0f14;border:1px solid #30363d;border-radius:10px;padding:14px 16px;overflow-x:auto;margin:12px 0}
+    code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.95em}
+    .tablewrap{overflow-x:auto}
+    table{width:100%;border-collapse:collapse;margin:12px 0;font-size:.95em}
+    th,td{border:1px solid #30363d;padding:8px 10px;text-align:left;vertical-align:top}
+    th{background:#161b22;color:#c9d1d9}
+    .links{margin-top:22px;text-align:center}
+    .links a{display:inline-block;margin:6px 10px}
+    @media (max-width: 600px){.doc{padding:22px}}
+  </style>
+</head>
+<body>
+  <div class="container">
+    <nav class="topnav" aria-label="Hauptnavigation"><a class="brand" href="/">Mesut Lab</a><div class="links"><a href="/">Start</a><a href="/homelab/" class="active" aria-current="page">Homelab</a><a href="/praktikum/">Praktikum</a><a href="/abschlussprojekt/">Abschlussprojekt</a></div></nav>
+    <a href="/homelab/" class="backlink">← Zurück zur Homelab-Übersicht</a>
+
+    <div class="doc">
+      <h1>Ticketsystem mit Znuny</h1>
+
+      <div class="meta">
+        <span><strong>Software:</strong> Znuny 7.1 (Open-Source-Nachfolger von OTRS)</span>
+        <span><strong>Betrieb:</strong> nativ auf der Ubuntu-VM, Apache, nur im LAN</span>
+        <span><strong>Bezug:</strong> 1st-Level-Support mit OTRS im Praktikum</span>
+        <span><strong>Stand:</strong> 13.12.2026</span>
+      </div>
+
+      <div class="callout">
+        <strong>Kurzfazit:</strong> Im Praktikum arbeite ich als Agent im Ticketsystem – hier betreibe ich eines selbst.
+        Nach einem Netzwerkwechsel musste die Installation zunächst wieder in Betrieb genommen werden
+        (vergessenes Passwort, gestoppter Daemon). Danach habe ich Rollen nach dem Least-Privilege-Prinzip getrennt,
+        eine 1st-/2nd-Level-Struktur aufgebaut und drei typische Support-Fälle vollständig durchgespielt.
+        Unterwegs traten sechs Störungen auf; jede ist unten mit Ursache und Lösung dokumentiert.
+      </div>
+
+      <h2>1. Ziel</h2>
+      <ul>
+        <li>Das Ticketsystem nicht nur bedienen, sondern auch <strong>administrieren</strong>: Benutzer, Gruppen, Queues, Systemkonfiguration.</li>
+        <li>Rechte so vergeben, wie es in einem Unternehmen sinnvoll ist: tägliche Arbeit <strong>ohne</strong> Admin-Rechte.</li>
+        <li>Typische Abläufe aus dem 1st-Level-Support nachvollziehbar abbilden – inklusive Weitergabe an den 2nd-Level.</li>
+      </ul>
+
+      <h2>2. Aufbau</h2>
+
+      <h3>2.1 Rechtemodell</h3>
+      <p>Znuny vergibt Rechte nicht direkt auf Queues, sondern über Gruppen: <strong>Agent → Gruppe → Queue</strong>.
+        Ein Agent sieht eine Queue nur, wenn er in der Gruppe dieser Queue die passende Berechtigung hat
+        (<code>ro</code>, <code>move_into</code>, <code>create</code>, <code>note</code>, <code>owner</code>, <code>priority</code> oder <code>rw</code> für alles).</p>
+
+      <div class="tablewrap">
+      <table>
+        <tr><th>Konto</th><th>Zweck</th><th>Gruppen</th></tr>
+        <tr><td><code>root@localhost</code></td><td>Administration (Systemkonfiguration, Queues, Agenten)</td><td>admin, users – nur bei Bedarf genutzt</td></tr>
+        <tr><td>Agent „Alp Tulius“</td><td>tägliche Ticketbearbeitung</td><td>users: <code>rw</code>, stats: <code>ro</code>, <strong>kein</strong> admin</td></tr>
+      </table>
+      </div>
+      <p>Das entspricht dem Tiering aus dem Praktikum: Wer Tickets bearbeitet, braucht keine Rechte, das System umzukonfigurieren.
+        Nach der Umstellung ist der Menüpunkt „Admin“ für den Agenten nicht mehr sichtbar.</p>
+
+      <h3>2.2 Queues und Testdaten</h3>
+      <ul>
+        <li><strong>1st-Level-Support</strong> – Eingang aller Anfragen, Erstanalyse, Standardlösungen.</li>
+        <li><strong>2nd-Level-Support</strong> – Fälle, die weitergehende Rechte erfordern (z. B. Konten im Active Directory).</li>
+        <li>Fiktive Kundenfirma mit Kundenbenutzern; E-Mail-Adressen unter der reservierten Domain <code>beispiel-gmbh.test</code>.</li>
+        <li>Systemadresse (Absender der Antworten): <code>support@mesutslab.test</code>.</li>
+      </ul>
+      <div class="imgwrap" style="margin:14px 0">
+        <img style="max-width:380px;width:100%;display:block;margin:0 auto" src="/assets/img/projects/znuny/queues.webp" alt="Queue-Auswahl beim Anlegen eines Tickets mit 1st- und 2nd-Level-Support" loading="lazy" />
+        <div class="caption">Queue-Auswahl aus Sicht des Agenten – beide Support-Ebenen sind verfügbar.</div>
+      </div>
+
+      <h2>3. Support-Szenarien</h2>
+
+      <h3>3.1 Szenario 1 – „Drucker druckt nicht“ (1st-Level gelöst)</h3>
+      <p>Telefonische Meldung, Ticket übernommen (Sperren), interne Notiz zur Erstanalyse, Antwort an die Kundin, Ticket geschlossen.
+        Hier zeigte sich, dass das Versenden von Antworten noch nicht funktionierte – siehe Störungen 4 bis 6.</p>
+      <div class="imgwrap" style="margin:14px 0">
+        <img src="/assets/img/projects/znuny/s1-sendefehler.webp" alt="Artikelübersicht mit zwei fehlgeschlagenen E-Mail-Antworten" loading="lazy" />
+        <div class="caption">Die roten Kreuze markieren fehlgeschlagene Antworten. Die Einträge bleiben bewusst stehen – die Ticket-Historie wird nicht nachträglich verändert.</div>
+      </div>
+
+      <h3>3.2 Szenario 2 – „Konto gesperrt“ (Eskalation an 2nd-Level)</h3>
+      <ol>
+        <li>Ticket in <strong>1st-Level-Support</strong> mit Priorität <em>hoch</em> angelegt.</li>
+        <li>Notiz „Analyse 1st-Level“: Identität geprüft, vermutlich Kontosperre nach Fehleingaben; Entsperren erfordert AD-Rechte.</li>
+        <li>Ticket in die Queue <strong>2nd-Level-Support</strong> verschoben.</li>
+        <li>Notiz „Lösung 2nd-Level“, Antwort an den Kunden, Ticket geschlossen.</li>
+      </ol>
+      <div class="imgwrap" style="margin:14px 0">
+        <img src="/assets/img/projects/znuny/s2-artikel.webp" alt="Artikelübersicht des Tickets Konto gesperrt mit erfolgreich versendeter Antwort" loading="lazy" />
+        <div class="caption">Ablauf von der Meldung bis zum Abschluss; die Antwort („Mesutslab Support“, E-Mail) wurde jetzt ohne Fehler verarbeitet.</div>
+      </div>
+      <div class="imgwrap" style="margin:14px 0">
+        <img src="/assets/img/projects/znuny/s2-historie.webp" alt="Ticket-Historie mit Queue-Wechsel von 1st- zu 2nd-Level-Support" loading="lazy" />
+        <div class="caption">Die Historie dokumentiert jeden Schritt mit Zeitstempel und Agent – inklusive „Queue geändert zu 2nd-Level-Support von 1st-Level-Support (Move)“.</div>
+      </div>
+
+      <h3>3.3 Szenario 3 – „Neuer Mitarbeiter“ (Onboarding)</h3>
+      <p>Abgebildet ist die Arbeitsplatzbereitstellung, wie ich sie im Praktikum durchführe – je Arbeitsschritt eine interne Notiz:</p>
+      <ul>
+        <li>Client vorbereitet: Windows, Domänenbeitritt, Office und Standardsoftware</li>
+        <li>Patches eingespielt</li>
+        <li>Arbeitsplatz aufgebaut: Monitorarm, Monitore, Dockingstation</li>
+        <li>Übergabe an den neuen Mitarbeiter, Anmeldung getestet</li>
+      </ul>
+      <div class="imgwrap" style="margin:14px 0">
+        <img src="/assets/img/projects/znuny/s3-onboarding.webp" alt="Onboarding-Ticket mit internen Notizen je Arbeitsschritt" loading="lazy" />
+        <div class="caption">Onboarding-Ticket: jeder Arbeitsschritt als interne Notiz, abschließend Information an die anfragende Person.</div>
+      </div>
+
+      <h2>4. Störungen und Lösungen</h2>
+      <div class="tablewrap">
+      <table>
+        <tr><th>#</th><th>Symptom</th><th>Ursache</th><th>Lösung</th></tr>
+        <tr><td>1</td><td>Weboberfläche nicht erreichbar</td><td>Neuer Router, neues Subnetz – die VM hatte eine neue IP-Adresse</td><td>Neue Adresse ermittelt; DHCP-Reservierung für Server vorgesehen</td></tr>
+        <tr><td>2</td><td>Admin-Passwort vergessen</td><td>–</td><td>Passwort über die Konsole als Systembenutzer <code>znuny</code> neu gesetzt (siehe 5.1)</td></tr>
+        <tr><td>3</td><td>Hinweis „Der Znuny-Daemon läuft nicht“</td><td>Daemon nach dem Neustart nicht gestartet</td><td>Daemon und Cron-Jobs des Benutzers <code>znuny</code> gestartet, Crontab geprüft</td></tr>
+        <tr><td>4</td><td>2nd-Level-Queue nicht auswählbar</td><td>Queue existierte nicht (die Queue-Ansicht zeigt ohnehin nur Queues mit offenen Tickets)</td><td>Queue angelegt, Gruppe <code>users</code>, Antwortvorlage zugeordnet</td></tr>
+        <tr><td>5</td><td>Kunden-E-Mail wird nicht akzeptiert</td><td><code>example.com</code> ist per <code>CheckEmailInvalidAddress</code> gesperrt; MX-Prüfung schlägt für Testdomains fehl; Umlaut im Adressteil</td><td>Reservierte TLD <code>.test</code>, <code>CheckMXRecord</code> im Labor deaktiviert, „ö“ → „oe“</td></tr>
+        <tr><td>6</td><td>Antwort: „Fehler bei der Validierung der Absender-E-Mail-Adresse“</td><td>Systemadresse aus der Installation (<code>@localhost</code>) ist keine gültige Adresse</td><td>Systemadresse auf <code>support@mesutslab.test</code> geändert; Versand im Labor auf <code>DoNotSendEmail</code> gestellt</td></tr>
+      </table>
+      </div>
+      <div class="callout warn">
+        <strong>Nebenbefund:</strong> Ein Testkunde hatte ursprünglich eine Adresse bei einem echten Mailanbieter.
+        Wäre der Versand konfiguriert gewesen, hätte eine Testantwort ein reales Postfach erreichen können.
+        Deshalb verwenden alle Testdaten jetzt die reservierte Domain <code>.test</code>.
+      </div>
+
+      <h2>5. Befehle</h2>
+
+      <h3>5.1 Agent-Passwort zurücksetzen</h3>
+      <p>Erster Versuch: Passwort direkt im Befehl. In Bash löst ein <code>!</code> in doppelten Anführungszeichen die History-Expansion aus,
+        außerdem landet das Passwort im Klartext in der Bash-History. Besser: Passwort verdeckt einlesen.</p>
+      <pre><code>read -s -p "Neues Passwort: " PW; echo
+sudo -u znuny /opt/znuny/bin/znuny.Console.pl Admin::User::SetPassword &lt;agent&gt; "$PW"
+unset PW</code></pre>
+
+      <h3>5.2 Daemon und Cron</h3>
+      <pre><code>sudo -u znuny /opt/znuny/bin/znuny.Daemon.pl start
+sudo -u znuny /opt/znuny/bin/Cron.sh start
+sudo -u znuny /opt/znuny/bin/znuny.Daemon.pl status   # → Daemon running</code></pre>
+
+      <h3>5.3 Systemkonfiguration über die Konsole</h3>
+      <p>In der Weboberfläche wird eine Änderung erst nach „Inbetriebnahme“ wirksam – ein Schritt, der leicht vergessen wird.
+        Die Konsole setzt und verteilt die Einstellung in einem Schritt:</p>
+      <pre><code>sudo -u znuny /opt/znuny/bin/znuny.Console.pl Admin::Config::Update \
+  --setting-name CheckMXRecord --value 0
+sudo -u znuny /opt/znuny/bin/znuny.Console.pl Admin::Config::Update \
+  --setting-name SendmailModule --value 'Kernel::System::Email::DoNotSendEmail'</code></pre>
+
+      <h2>6. Lessons Learned</h2>
+      <ul>
+        <li><strong>Least Privilege auch im Kleinen:</strong> Admin-Konto nur für Konfiguration, tägliche Arbeit mit einem eingeschränkten Agenten.</li>
+        <li><strong>Testdaten bewusst wählen:</strong> reservierte Domains (<code>.test</code>) statt realistischer Adressen.</li>
+        <li><strong>Historie ist Nachweis:</strong> Fehlgeschlagene Schritte bleiben sichtbar – genau das macht ein Ticketsystem revisionssicher.</li>
+        <li><strong>Feste Adressen für Server:</strong> Ein Routerwechsel darf Dienste nicht unerreichbar machen.</li>
+        <li><strong>Keine Passwörter in Befehlszeilen.</strong></li>
+      </ul>
+
+      <h2>7. Nächste Schritte</h2>
+      <ul>
+        <li><strong>Kundenportal:</strong> Veröffentlichung nur der Kundenoberfläche über den bestehenden Cloudflare Tunnel,
+          abgesichert mit Cloudflare Access; die Agenten- und Admin-Oberfläche bleibt im LAN.</li>
+        <li>Echter Mailversand über ein SMTP-Relay.</li>
+        <li>Service-Level (Reaktions- und Lösungszeiten) und Zeiterfassung pro Ticket.</li>
+      </ul>
+    </div>
+
+    <div style="margin-top:28px;">
+      <a href="/homelab/" class="backlink">← Zurück zur Homelab-Übersicht</a>
+    </div>
+  </div>
+</body>
+</html>
